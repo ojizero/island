@@ -1,2 +1,32 @@
 [tools]
-"npm:@sentry/dotagents" = "3.4.0"
+go = "1.27.4"
+# For pipx:b2. b2 supports Python 3.10 to 3.14.
+python = "3.14.10"
+"pipx:b2" = "5.0.4"
+"npm:@sentry/dotagents" = "3.5.0"
+
+# Calls Zerobyte's API with ZEROBYTE_API_KEY from .env (git-ignored,
+# mode 600). Only this task loads .env, so other shells do not get the
+# key, and curl reads the header from a pipe, not its command line.
+[tasks.zerobyte]
+description = "Call Zerobyte's API on Atlas, such as: mise run zerobyte GET /volumes"
+env = { _.file = ".env" }
+usage = '''
+arg "<method>" help="HTTP method, such as GET or POST"
+arg "<path>" help="Path under /api/v1, such as /volumes"
+arg "[body]" help="JSON request body, or - to read it from stdin"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+: "${ZEROBYTE_API_KEY:?set ZEROBYTE_API_KEY in .env}"
+data=()
+if [ -n "${usage_body:-}" ]; then
+  [ "$usage_body" = - ] && data=(--data-binary @-) || data=(--data-binary "$usage_body")
+fi
+curl -sS --fail-with-body -X "$usage_method" \
+  -H @<(printf 'x-api-key: %s\n' "$ZEROBYTE_API_KEY") \
+  -H 'Content-Type: application/json' "${data[@]}" \
+  "https://backup.tn.ojizero.dev/api/v1$usage_path"
+echo
+'''

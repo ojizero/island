@@ -1,0 +1,84 @@
+services:
+  zerobyte:
+    container_name: zerobyte
+    image: ghcr.io/nicotsx/zerobyte:v0.44.2
+    restart: unless-stopped
+    # Runs as root to read files of every stack, whatever their owner.
+    # No SYS_ADMIN or /dev/fuse: local directories need no mounts.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH # backup: read files that root does not own
+      - DAC_OVERRIDE # restore: write into folders that root does not own
+      - CHOWN # restore: keep the original owners
+      - FOWNER # restore: keep the original modes and times
+    environment:
+      TZ: ${TZ:-Asia/Jerusalem}
+      BASE_URL: https://backup.tn.ojizero.dev
+      APP_SECRET: ${APP_SECRET:?APP_SECRET must be set}
+      TRUST_PROXY: "true"
+      RESTIC_HOSTNAME: atlas
+      WEBHOOK_ALLOWED_ORIGINS: http://snapper:9000
+    volumes:
+      - ./data:/var/lib/zerobyte
+      # snapper puts a read-only snapshot of each share at
+      # /snapshots/<share>/snap while its backup runs.
+      - ${SNAPSHOTS_PATH:-/volume1/@backup-snapshots}:/snapshots:ro
+      - ./restore:/restore
+    expose:
+      - "4096"
+    networks:
+      - servicenet
+      - backup-hooks
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.zerobyte.entrypoints=web-secure
+      - traefik.http.routers.zerobyte.rule=Host(`backup.tn.ojizero.dev`)
+      - traefik.http.routers.zerobyte.service=zerobyte
+      - traefik.http.services.zerobyte.loadbalancer.server.port=4096
+
+  # Zerobyte's pre-backup hook calls it to snapshot a share, and its
+  # post-backup hook calls it to delete the snapshot. See snapper/.
+  snapper:
+    container_name: snapper
+    build: ./snapper
+    # Built on Atlas from snapper/, never pulled.
+    pull_policy: build
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Only to delete snapshots: Atlas's kernel allows that only with
+    # SYS_ADMIN. Approved as a lockdown exception. The image holds one
+    # static binary, the shares are read-only, and only Zerobyte can
+    # reach it.
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      HOOK_SECRET: ${HOOK_SECRET:?HOOK_SECRET must be set}
+    volumes:
+      - /volume1/docker:/sources/docker:ro
+      - /volume1/homes:/sources/homes:ro
+      - /volume1/archive:/sources/archive:ro
+      - /volume1/library:/sources/library:ro
+      - /volume1/forge:/sources/forge:ro
+      - /volume1/media:/sources/media:ro
+      - ${SNAPSHOTS_PATH:-/volume1/@backup-snapshots}:/snapshots
+    expose:
+      - "9000"
+    networks:
+      - backup-hooks
+
+networks:
+  servicenet:
+    name: servicenet
+    external: true
+
+  # Only Zerobyte and snapper.
+  backup-hooks:
+    name: backup-hooks
+    internal: true

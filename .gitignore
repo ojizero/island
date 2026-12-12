@@ -4,3 +4,4 @@ agents.lock
 .agents/
 .agents/.gitignore
 .claude/
+/.env
