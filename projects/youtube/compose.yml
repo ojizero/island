@@ -83,6 +83,41 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
 
+  # Dumps the database every hour, so the backup stack copies a consistent
+  # file, not the live data folder. Keep the same image as invidious-db.
+  invidious-db-dump:
+    container_name: invidious-db-dump
+    image: postgres:18.7
+    restart: unless-stopped
+    user: "999:999"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PGHOST: invidious-db
+      PGDATABASE: invidious
+      PGUSER: ${INVIDIOUS_DB_USER:-kemal}
+      PGPASSWORD: ${INVIDIOUS_DB_PASSWORD:-kemal}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while :; do
+          pg_dump --file=/dumps/invidious.sql.tmp && mv /dumps/invidious.sql.tmp /dumps/invidious.sql
+          sleep 3600
+        done
+    volumes:
+      - ./configs/invidious-db-dumps:/dumps
+    networks:
+      - invidious-db
+    depends_on:
+      invidious-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "find /dumps/invidious.sql -mmin -120 | grep -q ."]
+
 networks:
   servicenet:
     name: servicenet

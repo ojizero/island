@@ -16,6 +16,42 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
 
+  # Dumps the database every hour, so the backup stack copies a consistent
+  # file, not the live data folder. Keep the same image as postgres.
+  postgres-dump:
+    container_name: forgejo-postgres-dump
+    profiles: [atlas]
+    image: postgres:18.7
+    restart: unless-stopped
+    user: "999:999"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PGHOST: postgres
+      PGDATABASE: forgejo
+      PGUSER: ${FORGEJO_DB_USER}
+      PGPASSWORD: ${FORGEJO_DB_PASSWORD}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while :; do
+          pg_dump --file=/dumps/forgejo.sql.tmp && mv /dumps/forgejo.sql.tmp /dumps/forgejo.sql
+          sleep 3600
+        done
+    volumes:
+      - ./configs/postgres-dumps:/dumps
+    networks:
+      - forgejo-db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "find /dumps/forgejo.sql -mmin -120 | grep -q ."]
+
   forgejo:
     container_name: forgejo
     profiles: [atlas]

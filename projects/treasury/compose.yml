@@ -93,6 +93,41 @@ services:
       timeout: 5s
       retries: 5
 
+  # Dumps the database every hour, so the backup stack copies a consistent
+  # file, not the live data folder. Keep the same image as sure-db.
+  sure-db-dump:
+    container_name: sure-db-dump
+    image: postgres:17.12
+    restart: unless-stopped
+    user: "999:999"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PGHOST: sure-db
+      PGDATABASE: ${POSTGRES_DB:-sure_production}
+      PGUSER: ${POSTGRES_USER:-sure}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while :; do
+          pg_dump --file=/dumps/sure.sql.tmp && mv /dumps/sure.sql.tmp /dumps/sure.sql
+          sleep 3600
+        done
+    volumes:
+      - ./sure/postgres-dumps:/dumps
+    networks:
+      - sure-backend
+    depends_on:
+      sure-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "find /dumps/sure.sql -mmin -120 | grep -q ."]
+
   sure-redis:
     container_name: sure-redis
     image: redis:8.12.0
