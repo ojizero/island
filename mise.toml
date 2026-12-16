@@ -1,5 +1,5 @@
 [tools]
-go = "1.27.4"
+go = "1.27.5"
 # For pipx:b2. b2 supports Python 3.10 to 3.14.
 python = "3.14.10"
 "pipx:b2" = "5.0.4"
