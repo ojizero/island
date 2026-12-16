@@ -55,7 +55,7 @@ services:
   forgejo:
     container_name: forgejo
     profiles: [atlas]
-    image: codeberg.org/forgejo/forgejo:17.0.2
+    image: codeberg.org/forgejo/forgejo:17.0.3
     restart: unless-stopped
     environment:
       USER_UID: ${PUID:-1000}
@@ -113,7 +113,7 @@ services:
   docker-dind:
     container_name: forgejo-dind
     profiles: [atlas]
-    image: docker:29.10.1-dind
+    image: docker:29.10.2-dind
     restart: unless-stopped
     privileged: true
     environment:
@@ -147,7 +147,7 @@ services:
   forgejo-runner:
     container_name: forgejo-runner
     profiles: [atlas]
-    image: code.forgejo.org/forgejo/runner:13.2.2
+    image: code.forgejo.org/forgejo/runner:13.3.0
     restart: unless-stopped
     user: ${PUID:-1000}:${PGID:-1000}
     environment:
@@ -172,7 +172,7 @@ services:
   sagittarius-dind:
     container_name: sagittarius-dind
     profiles: [sagittarius-a]
-    image: docker:29.10.1-dind-rootless
+    image: docker:29.10.2-dind-rootless
     restart: unless-stopped
     # dockerd runs as uid 1000 in its own user namespace, so a job that
     # escapes is not root on the host. Making that namespace needs
@@ -196,7 +196,7 @@ services:
   sagittarius-runner:
     container_name: sagittarius-runner
     profiles: [sagittarius-a]
-    image: code.forgejo.org/forgejo/runner:13.2.2
+    image: code.forgejo.org/forgejo/runner:13.3.0
     restart: unless-stopped
     user: "1000:1000"
     environment:
