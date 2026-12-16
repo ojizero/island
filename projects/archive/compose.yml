@@ -4,7 +4,7 @@ x-data-target: &data-target /data
 services:
   karakeep-web:
     container_name: karakeep-web
-    image: ghcr.io/karakeep-app/karakeep:0.35.0
+    image: ghcr.io/karakeep-app/karakeep:0.36.0
     restart: unless-stopped
     environment:
       DATA_DIR: *data-target
@@ -36,7 +36,7 @@ services:
   # only karakeep-web may share its network (firewall stack drops LAN access).
   karakeep-chrome:
     container_name: karakeep-chrome
-    image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r1
+    image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r2
     restart: unless-stopped
     init: true
     command:
