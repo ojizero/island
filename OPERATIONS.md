@@ -11,11 +11,19 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 - **Monitor** the first start through the logs. Let migrations finish without restarting, then check the service works.
 - **Revert** when it goes wrong: restore the previous files, copy the backup directory back over the data, and redeploy the old tag.
 - **Dependency majors**: when other services depend on a service, take its major only if every dependent supports the new version; otherwise skip it. For example, Postgres stays on its current major until every app using it supports the next one.
+- **Postgres majors**: a new major cannot read the old data folder, so move the data with a dump and restore:
+  1. Stop the apps, then take a fresh dump with the old `*-dump` sidecar. Check that the dump ends with `PostgreSQL database dump complete`.
+  2. `down` the stack. Move the data folder to `<path>.bak.<old version>`, and create an empty one owned by `999:999` with mode `700`.
+  3. Start only the database. Wait for the second `ready to accept connections` log line: the health check passes while the first-time setup still runs.
+  4. Copy the dump into a mounted folder and load it in the container with `psql -v ON_ERROR_STOP=1 --single-transaction -f <file>`. Do not pipe it through `docker exec -i`: in the treasury move to 18, the piped load stopped before the end of the dump and lost the constraints. Without one transaction, the load takes minutes instead of seconds.
+  5. Start the rest of the stack.
+
+  Move the `*-dump` sidecar to the new image in the same change. Postgres 18 and later keep the data in `<mount>/<major>/docker`, so mount the parent folder, `/var/lib/postgresql`.
 
 ## Deploys
 
 - Atlas's Docker does not create a missing bind-mount source; `up` fails with `Bind mount failed: '<path>' does not exist`. On a first deploy, create every bind-mount directory first, with the owner the container needs.
-- Atlas pulls from Docker Hub without signing in, and shares the 100-pulls-an-hour limit with the laptops on the same public IP. Parallel deploys hit it with `toomanyrequests`. Pull before you stop a stack. If the limit is hit, pull `mirror.gcr.io/<namespace>/<image>:<tag>` (`library/` for official images), check that its digest matches the Docker Hub API, tag it with the Docker Hub name, and run `up -d --pull never`.
+- Atlas pulls from Docker Hub without signing in, and shares the 100-pulls-an-hour limit with the laptops on the same public IP. Parallel deploys hit it with `toomanyrequests`. Pull before you stop a stack. One refused image makes `compose pull` fail for the whole stack, images from other registries included, so pull those by name with `docker pull`. If the limit is hit, pull `mirror.gcr.io/<namespace>/<image>:<tag>` (`library/` for official images), check that its digest matches the Docker Hub API, tag it with the Docker Hub name, and run `up -d --pull never`.
 - Keep each `.env` on Atlas readable only by its owner. The ACL that `/volume1/docker/` passes down gives `everyone` read access. After you create or replace a `.env`, run `/usr/syno/bin/synoacltool -del .env` (skip it when `ls -l` shows no `+`), then `chmod 600 .env`. Compose and Container Manager can still read it. To undo, run `synoacltool -enforce-inherit .env`. If someone applies the parent's permissions to its children in DSM, run the two commands again.
 
 ## adguard
@@ -37,7 +45,7 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 - First deploy: as root, create `/volume1/@backup-snapshots` with mode `700` and in it one folder for each share in `shares`. Zerobyte checks that a volume's folder exists before it calls the pre-hook. Create `data` and `restore` in the stack folder.
 - `up` builds snapper on Atlas, which pulls `golang` from Docker Hub. On an upgrade, keep the Go version the same in `snapper/Dockerfile`, `snapper/go.mod` and `mise.toml`.
 - The B2 key `zerobyte-atlas` (bucket `AtlasZero`) has no `deleteFiles`, so `forget --prune` only hides files (tested with restic 0.20.0), and the bucket's lifecycle rule deletes them 30 days later. Bucket usage drops only after that.
-- forge, youtube and treasury each have a `*-dump` sidecar that runs `pg_dump` every hour into a dumps folder next to the database folder. Its health check fails when the dump is more than 2 hours old. The jobs exclude the raw Postgres folders, so a new Postgres needs a dump sidecar, and its raw folder must go in the `docker` job's excludes. Before the first deploy of a sidecar, create its dumps folder owned by `999:999`, then run `/usr/syno/bin/synoacltool -del <dir>` and `chmod 700 <dir>`, as for `.env`. To restore, start an empty database with the same image and load the dump with `psql -f <dump>.sql`.
+- forge, youtube and treasury each have a `*-dump` sidecar that runs `pg_dump` every hour into a dumps folder next to the database folder. Its health check fails when the dump is more than 2 hours old. The jobs exclude the raw Postgres folders, so a new Postgres needs a dump sidecar, and its raw folder must go in the `docker` job's excludes. Before the first deploy of a sidecar, create its dumps folder owned by `999:999`, then run `/usr/syno/bin/synoacltool -del <dir>` and `chmod 700 <dir>`, as for `.env`. To restore, start an empty database with the same image and load the dump as **Postgres majors** describes.
 - Paths in the backups start with `/snapshots/<share>/snap/`. Zerobyte writes restores to `restore/` in the stack folder; copy the files into place from there.
 
 ## cloudflare
@@ -65,6 +73,7 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 ## media
 
 - Jellyfin needs more inotify watches than DSM's limit of 8192. `tasks/raise_inotify_watches.sh` raises it to 131072. Add it in DSM Task Scheduler as a boot-up triggered task with user `root`, run it once, then restart `jellyfin`. Check: `docker --context atlas logs --since <start> jellyfin 2>&1 | grep -c "inotify watches"` prints `0`.
+- Transmission's RPC does not answer for about 8 minutes after each start, while it loads its torrents. During that time Sonarr and Radarr log `Unable to connect to Transmission`. This is normal: wait, and do not restart it.
 
 ## treasury
 
