@@ -20,7 +20,14 @@
 #        --name atlas-ojizero-runner
 #    Labels are taken from `runner.labels` below, not the CLI `--labels` flag.
 #
-# 4. Start the stack: docker compose up -d
+# 4. In the runner data directory, run as the runner user:
+#      (umask 077 && jq -er '.token' .runner > .runner-token)
+#      mv .runner .runner.registered
+#    Uncomment the connection below and copy the uuid from .runner.registered.
+#    Runner 13.3.0 ignores runner.fetch_interval for .runner registrations.
+#    Set the interval on the connection to reduce idle database writes.
+#
+# 5. Start the stack: docker compose up -d
 
 log:
   level: info
@@ -33,7 +40,6 @@ runner:
   shutdown_timeout: 3h
   insecure: false
   fetch_timeout: 30s
-  fetch_interval: 2s
   report_interval: 1s
   labels:
     - "docker:docker://node:22-bookworm"
@@ -67,5 +73,10 @@ container:
 host:
   workdir_parent:
 
-server:
-  connections:
+# server:
+#   connections:
+#     atlas-ojizero-runner:
+#       url: http://forgejo.forgejo-actions:3000
+#       uuid: <runner-uuid>
+#       token_url: file:///data/.runner-token
+#       fetch_interval: 60s

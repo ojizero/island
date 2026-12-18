@@ -24,3 +24,12 @@ container:
   options: --cap-drop=ALL --security-opt=no-new-privileges --add-host=forge.tn.ojizero.dev:100.64.0.2
   valid_volumes: []
   docker_host: "-"
+
+# After registration, follow step 4 in config.yml.sample.
+# server:
+#   connections:
+#     sagittarius-a:
+#       url: https://forge.tn.ojizero.dev
+#       uuid: <runner-uuid>
+#       token_url: file:///data/.runner-token
+#       fetch_interval: 60s
