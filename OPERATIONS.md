@@ -74,6 +74,7 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 
 - Jellyfin needs more inotify watches than DSM's limit of 8192. `tasks/raise_inotify_watches.sh` raises it to 131072. Add it in DSM Task Scheduler as a boot-up triggered task with user `root`, run it once, then restart `jellyfin`. Check: `docker --context atlas logs --since <start> jellyfin 2>&1 | grep -c "inotify watches"` prints `0`.
 - Transmission's RPC does not answer for about 8 minutes after each start, while it loads its torrents. During that time Sonarr and Radarr log `Unable to connect to Transmission`. This is normal: wait, and do not restart it.
+- Transmission uses a 128 MiB cache on Atlas. After a fresh setup, run `docker exec -u abc transmission sh -c 'export TR_AUTH="$USER:$PASS"; transmission-remote --authenv --cache 128 && transmission-remote --authenv -si'` on Atlas. Check that the maximum cache size is 128 MiB. To restore the default, use `--cache 4`. The saved value is `cache-size-mb` in `configs/transmission/settings.json`. The file can lag behind the live setting until the daemon exits.
 
 ## treasury
 
