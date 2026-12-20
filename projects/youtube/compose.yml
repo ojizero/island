@@ -1,7 +1,14 @@
 ---
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   invidious:
     container_name: invidious
+    logging: *logging
     image: quay.io/invidious/invidious:2026.12.14-1ee5530
     restart: unless-stopped
     environment:
@@ -36,10 +43,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 2
-    logging:
-      options:
-        max-size: "1G"
-        max-file: "4"
     labels:
       - traefik.enable=true
       - traefik.http.routers.invidious.entrypoints=web-secure
@@ -49,6 +52,7 @@ services:
 
   invidious-companion:
     container_name: invidious-companion
+    logging: *logging
     image: quay.io/invidious/invidious-companion:2026.11.27-2476628
     restart: unless-stopped
     environment:
@@ -59,10 +63,6 @@ services:
       - invidious-companion
     volumes:
       - invidious-companion-cache:/var/tmp/youtubei.js:rw
-    logging:
-      options:
-        max-size: "1G"
-        max-file: "4"
     cap_drop:
       - ALL
     read_only: true
@@ -71,6 +71,7 @@ services:
 
   invidious-db:
     container_name: invidious-db
+    logging: *logging
     image: postgres:19.0
     restart: unless-stopped
     environment:
@@ -88,6 +89,7 @@ services:
   # file, not the live data folder. Keep the same image as invidious-db.
   invidious-db-dump:
     container_name: invidious-db-dump
+    logging: *logging
     image: postgres:19.0
     restart: unless-stopped
     user: "999:999"

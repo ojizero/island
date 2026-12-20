@@ -1,7 +1,14 @@
 ---
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   tunnel:
     container_name: cloudflared
+    logging: *logging
     image: cloudflare/cloudflared:2026.12.1
     restart: unless-stopped
     command: tunnel --no-autoupdate run

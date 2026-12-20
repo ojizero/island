@@ -1,6 +1,13 @@
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   audiobookshelf:
     container_name: audiobookshelf
+    logging: *logging
     image: ghcr.io/advplyr/audiobookshelf:2.39.0
     restart: unless-stopped
     environment:

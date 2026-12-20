@@ -1,7 +1,14 @@
 ---
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   liminal:
     container_name: liminal
+    logging: *logging
     image: ghcr.io/ojizero/liminal:1.13.1
     restart: unless-stopped
     environment:

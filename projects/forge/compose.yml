@@ -1,7 +1,14 @@
 ---
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     container_name: forgejo-postgres
+    logging: *logging
     profiles: [atlas]
     image: postgres:18.7
     restart: unless-stopped
@@ -20,6 +27,7 @@ services:
   # file, not the live data folder. Keep the same image as postgres.
   postgres-dump:
     container_name: forgejo-postgres-dump
+    logging: *logging
     profiles: [atlas]
     image: postgres:18.7
     restart: unless-stopped
@@ -54,6 +62,7 @@ services:
 
   forgejo:
     container_name: forgejo
+    logging: *logging
     profiles: [atlas]
     image: codeberg.org/forgejo/forgejo:17.0.3
     restart: unless-stopped
@@ -65,6 +74,7 @@ services:
       FORGEJO__database__NAME: forgejo
       FORGEJO__database__USER: ${FORGEJO_DB_USER}
       FORGEJO__database__PASSWD: ${FORGEJO_DB_PASSWORD}
+      FORGEJO__log__LEVEL: Warn
       FORGEJO__server__DOMAIN: forge.ojizero.dev
       FORGEJO__server__ROOT_URL: https://forge.ojizero.dev/
       FORGEJO__server__HTTP_PORT: 3000
@@ -97,7 +107,7 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/healthz"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
       retries: 12
       start_period: 30s
@@ -112,6 +122,7 @@ services:
 
   docker-dind:
     container_name: forgejo-dind
+    logging: *logging
     profiles: [atlas]
     image: docker:29.10.2-dind
     restart: unless-stopped
@@ -146,6 +157,7 @@ services:
 
   forgejo-runner:
     container_name: forgejo-runner
+    logging: *logging
     profiles: [atlas]
     image: code.forgejo.org/forgejo/runner:13.3.0
     restart: unless-stopped
@@ -171,6 +183,7 @@ services:
   # cannot run, such as zig builds that need statx.
   sagittarius-dind:
     container_name: sagittarius-dind
+    logging: *logging
     profiles: [sagittarius-a]
     image: docker:29.10.2-dind-rootless
     restart: unless-stopped
@@ -195,6 +208,7 @@ services:
 
   sagittarius-runner:
     container_name: sagittarius-runner
+    logging: *logging
     profiles: [sagittarius-a]
     image: code.forgejo.org/forgejo/runner:13.3.0
     restart: unless-stopped

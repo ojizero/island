@@ -1,6 +1,13 @@
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   zerobyte:
     container_name: zerobyte
+    logging: *logging
     image: ghcr.io/nicotsx/zerobyte:v0.46.0
     restart: unless-stopped
     # Runs as root to read files of every stack, whatever their owner.
@@ -43,6 +50,7 @@ services:
   # post-backup hook calls it to delete the snapshot. See snapper/.
   snapper:
     container_name: snapper
+    logging: *logging
     build: ./snapper
     # Built on Atlas from snapper/, never pulled.
     pull_policy: build

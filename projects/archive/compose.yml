@@ -1,13 +1,21 @@
 ---
 x-data-target: &data-target /data
 
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   karakeep-web:
     container_name: karakeep-web
+    logging: *logging
     image: ghcr.io/karakeep-app/karakeep:0.36.0
     restart: unless-stopped
     environment:
       DATA_DIR: *data-target
+      LOG_LEVEL: warn
       MEILI_ADDR: http://karakeep-meilisearch:7700
       NEXTAUTH_URL: https://keep.ojizero.dev
       BROWSER_WEB_URL: http://karakeep-chrome:9222
@@ -36,6 +44,7 @@ services:
   # only karakeep-web may share its network (firewall stack drops LAN access).
   karakeep-chrome:
     container_name: karakeep-chrome
+    logging: *logging
     image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r2
     restart: unless-stopped
     init: true
@@ -58,6 +67,7 @@ services:
   # for the pinned Karakeep release. See OPERATIONS.md.
   karakeep-meilisearch:
     container_name: karakeep-meilisearch
+    logging: *logging
     image: getmeili/meilisearch:v1.55.0
     restart: unless-stopped
     # user: ${PUID:-1000}:${PGID:-1000}
@@ -75,6 +85,7 @@ services:
 
   hister:
     container_name: hister
+    logging: *logging
     image: ghcr.io/asciimoo/nogon:v0.22.0
     init: true
     restart: unless-stopped
@@ -87,6 +98,7 @@ services:
       HISTER__SERVER__ADDRESS: 0.0.0.0:4433
       HISTER__SERVER__BASE_URL: https://hister.tn.ojizero.dev
       HISTER__APP__USER_HANDLING: "true"
+      HISTER__APP__LOG_LEVEL: warning
     user: ${PUID:-1000}:${PGID:-1000}
     volumes:
       - type: bind

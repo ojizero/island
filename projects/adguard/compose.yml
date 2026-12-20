@@ -1,7 +1,14 @@
 ---
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   adguard-home:
     container_name: adguard
+    logging: *logging
     image: adguard/adguardhome:v1.0.2
     restart: unless-stopped
     volumes:

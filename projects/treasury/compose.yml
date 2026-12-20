@@ -5,6 +5,7 @@
 # for this host and override .env.
 x-sure-env: &sure-env
   SELF_HOSTED: "true"
+  RAILS_LOG_LEVEL: warn
   APP_DOMAIN: sure.tn.ojizero.dev
   # Traefik terminates TLS.
   RAILS_FORCE_SSL: "false"
@@ -15,9 +16,16 @@ x-sure-env: &sure-env
   # No in-app chat. Agents connect to https://sure.tn.ojizero.dev/mcp (OAuth).
   ASSISTANT_TYPE: mcp_only
 
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   sure-web:
     container_name: sure-web
+    logging: *logging
     image: ghcr.io/we-promise/sure:0.7.7-hotfix.1
     restart: unless-stopped
     env_file:
@@ -52,6 +60,7 @@ services:
   # egress, but listens on nothing.
   sure-worker:
     container_name: sure-worker
+    logging: *logging
     image: ghcr.io/we-promise/sure:0.7.7-hotfix.1
     restart: unless-stopped
     command: bundle exec sidekiq
@@ -79,6 +88,7 @@ services:
   # mount the parent folder.
   sure-db:
     container_name: sure-db
+    logging: *logging
     image: postgres:18.7
     restart: unless-stopped
     environment:
@@ -99,6 +109,7 @@ services:
   # file, not the live data folder. Keep the same image as sure-db.
   sure-db-dump:
     container_name: sure-db-dump
+    logging: *logging
     image: postgres:18.7
     restart: unless-stopped
     user: "999:999"
@@ -132,6 +143,7 @@ services:
 
   sure-redis:
     container_name: sure-redis
+    logging: *logging
     image: redis:8.12.2
     restart: unless-stopped
     volumes:

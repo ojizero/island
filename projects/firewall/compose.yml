@@ -8,9 +8,16 @@
 #
 # --ctorigdst matches the address the client dialed, so published ports keep
 # working even if Docker ever DNATs them to container IPs.
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   docker-user:
     container_name: firewall
+    logging: *logging
     # Ships iptables-legacy; the nft backend fails on Atlas's kernel.
     image: docker:29.10.2-dind
     restart: unless-stopped
