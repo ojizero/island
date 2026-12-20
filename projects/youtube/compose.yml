@@ -6,6 +6,7 @@ services:
     restart: unless-stopped
     environment:
       INVIDIOUS_CONFIG: |
+        log_level: Warn
         domain: yt.tn.ojizero.dev
         https_only: true
         external_port: 443
@@ -70,7 +71,7 @@ services:
 
   invidious-db:
     container_name: invidious-db
-    image: postgres:18.7
+    image: postgres:19.0
     restart: unless-stopped
     environment:
       POSTGRES_DB: invidious
@@ -87,7 +88,7 @@ services:
   # file, not the live data folder. Keep the same image as invidious-db.
   invidious-db-dump:
     container_name: invidious-db-dump
-    image: postgres:18.7
+    image: postgres:19.0
     restart: unless-stopped
     user: "999:999"
     read_only: true
