@@ -77,6 +77,11 @@ services:
       FORGEJO__database__USER: ${FORGEJO_DB_USER}
       FORGEJO__database__PASSWD: ${FORGEJO_DB_PASSWORD}
       FORGEJO__log__LEVEL: Warn
+      # Monthly Git cleanup. Keep Git's two-week expiry and avoid rewriting the largest pack.
+      FORGEJO__cron_0X2E_git_gc_repos__ENABLED: "true"
+      FORGEJO__cron_0X2E_git_gc_repos__SCHEDULE: "35 4 7 * *"
+      FORGEJO__cron_0X2E_git_gc_repos__TIMEOUT: 1h
+      FORGEJO__cron_0X2E_git_gc_repos__ARGS: --keep-largest-pack
       FORGEJO__server__DOMAIN: forge.ojizero.dev
       FORGEJO__server__ROOT_URL: https://forge.ojizero.dev/
       FORGEJO__server__HTTP_PORT: 3000
