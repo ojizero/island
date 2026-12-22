@@ -22,7 +22,16 @@ fj -H forge.tn.ojizero.dev repo migrate --mirror <clone-url> sovereign/<name>
 
 To move one of the user's own repos onto the Forge as its new source of truth, drop `--mirror` and target `ojizero/<name>`. Then mirror it out to its old home.
 
-Done when `fj -H forge.tn.ojizero.dev repo view sovereign/<name>` shows the repo with its default branch.
+After migration, check `fj -H forge.tn.ojizero.dev repo view sovereign/<name>`. Forgejo has no global pull mirror branch filter. The initial clone can include all refs. For each pull mirror, limit later updates to the upstream default branch and all tags unless the user requests more.
+
+On Atlas, run Git as `git` in the `forgejo` container at `/data/git/repositories/sovereign/<lowercase-name>.git`. Read the full branch ref from `git ls-remote --symref origin HEAD` and check it against `git symbolic-ref HEAD`. Replace only the wildcard fetch rule, with `ref` set to that verified branch.
+
+```sh
+git config --local --fixed-value --replace-all remote.origin.fetch "+$ref:$ref" '+refs/*:refs/*'
+git config --local --get-all remote.origin.fetch
+```
+
+Verify the tag rule and selected branches. For each extra branch requested, add its exact ref once with `git config --local --add remote.origin.fetch "+$ref:$ref"`. Keep existing refs.
 
 ## Mirror out
 
