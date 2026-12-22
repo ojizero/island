@@ -101,9 +101,9 @@ services:
       - sure-backend
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 3
 
   # Dumps the database every hour, so the backup stack copies a consistent
   # file, not the live data folder. Keep the same image as sure-db.
@@ -140,6 +140,8 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "find /dumps/sure.sql -mmin -120 | grep -q ."]
+      interval: 5m
+      retries: 2
 
   sure-redis:
     container_name: sure-redis
@@ -152,9 +154,9 @@ services:
       - sure-backend
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 3
 
 networks:
   servicenet:
