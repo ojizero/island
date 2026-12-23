@@ -40,7 +40,7 @@ services:
         condition: service_healthy
     healthcheck:
       test: wget -nv --tries=1 --spider http://127.0.0.1:3000/api/v1/stats || exit 1
-      interval: 30s
+      interval: 2m
       timeout: 5s
       retries: 2
     labels:
@@ -55,7 +55,7 @@ services:
     logging: *logging
     image: quay.io/invidious/invidious-companion:2026.11.27-2476628
     healthcheck:
-      interval: 30s
+      interval: 2m
       retries: 2
     restart: unless-stopped
     environment:
@@ -87,6 +87,7 @@ services:
       - invidious-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2m
 
   # Dumps the database every hour, so the backup stack copies a consistent
   # file, not the live data folder. Keep the same image as invidious-db.

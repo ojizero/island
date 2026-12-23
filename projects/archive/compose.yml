@@ -33,6 +33,8 @@ services:
       - servicenet
       - archive-sphere
       - offline-sphere
+    healthcheck:
+      interval: 2m
     labels:
       - traefik.enable=true
       - traefik.http.routers.karakeep.entrypoints=web-secure
@@ -110,6 +112,8 @@ services:
       - "4433"
     networks:
       - servicenet
+    healthcheck:
+      interval: 2m
     labels:
       - traefik.enable=true
       - traefik.http.routers.hister.entrypoints=web-secure

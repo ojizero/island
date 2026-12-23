@@ -22,6 +22,7 @@ services:
       - forgejo-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2m
 
   # Dumps the database every hour, so the backup stack copies a consistent
   # file, not the live data folder. Keep the same image as postgres.
@@ -114,9 +115,9 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/healthz"]
-      interval: 30s
+      interval: 2m
       timeout: 5s
-      retries: 12
+      retries: 3
       start_period: 30s
     security_opt:
       - no-new-privileges:true
@@ -157,7 +158,7 @@ services:
       - forgejo-actions
     healthcheck:
       test: ["CMD", "docker", "-H", "unix:///run/dind/docker.sock", "info"]
-      interval: 30s
+      interval: 2m
       timeout: 5s
       retries: 2
       start_period: 10s

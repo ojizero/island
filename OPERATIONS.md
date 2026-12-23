@@ -26,6 +26,11 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 - Atlas pulls from Docker Hub without signing in, and shares the 100-pulls-an-hour limit with the laptops on the same public IP. Parallel deploys hit it with `toomanyrequests`. Pull before you stop a stack. One refused image makes `compose pull` fail for the whole stack, images from other registries included, so pull those by name with `docker pull`. If the limit is hit, pull `mirror.gcr.io/<namespace>/<image>:<tag>` (`library/` for official images), check that its digest matches the Docker Hub API, tag it with the Docker Hub name, and run `up -d --pull never`.
 - Keep each `.env` on Atlas readable only by its owner. The ACL that `/volume1/docker/` passes down gives `everyone` read access. After you create or replace a `.env`, run `/usr/syno/bin/synoacltool -del .env` (skip it when `ls -l` shows no `+`), then `chmod 600 .env`. Compose and Container Manager can still read it. To undo, run `synoacltool -enforce-inherit .env`. If someone applies the parent's permissions to its children in DSM, run the two commands again.
 
+## Health checks
+
+- Use `interval: 2m`. Docker 24 on Atlas writes the container state to disk after each check, and most of these writes force a full Btrfs commit, so short intervals keep the disks busy. Set the interval even when the check comes from the image.
+- Do not go much slower for a service that Traefik routes to or that another service waits for. Docker 24 runs the first check only after one interval, and until it passes, Traefik does not route to the container and `service_healthy` dependents do not start. `start_interval`, which fixes this, needs Docker 25.
+
 ## adguard
 
 - Runs on Atlas under the Compose project name `adguard-home`.
