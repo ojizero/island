@@ -39,7 +39,7 @@ services:
   watcharr:
     container_name: watcharr
     logging: *logging
-    image: ghcr.io/sbondco/watcharr:v4.5.1
+    image: ghcr.io/sbondco/watcharr:v4.6.1
     restart: unless-stopped
     environment: *environment
     # Watcharr image doesn't support the PUID and PGID environment variables
