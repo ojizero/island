@@ -242,6 +242,39 @@ services:
       - -c
       - exec forgejo-runner daemon --config /data/config.yml
 
+  # Builds container images for release jobs, which have no way to build one
+  # themselves. This is not a Docker API: a client can only build, with no
+  # host mounts and no privileged steps. Any job can reach the port, so
+  # clients need a certificate: see buildkit-certs.sh.
+  sagittarius-buildkit:
+    container_name: sagittarius-buildkit
+    logging: *logging
+    profiles: [sagittarius-a]
+    image: moby/buildkit:v0.35.2-rootless
+    restart: unless-stopped
+    # Rootless BuildKit makes a user namespace and mounts /proc in each build
+    # step. The default profiles block both.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
+    command:
+      - --addr=tcp://0.0.0.0:1234
+      - --tlscacert=/certs/ca.pem
+      - --tlscert=/certs/server-cert.pem
+      - --tlskey=/certs/server-key.pem
+      - --oci-worker-gc-keepstorage=2000,2000,15000
+    volumes:
+      - ./configs/buildkit/server:/certs:ro
+      - sagittarius-buildkit:/home/user/.local/share/buildkit
+    # It pushes images to the Forge. Same host entry as sagittarius-runner.
+    extra_hosts:
+      - forge.tn.ojizero.dev:100.64.0.2
+    networks:
+      sagittarius-actions:
+        # Jobs cannot resolve container names, so they use this IP.
+        ipv4_address: 10.250.0.20
+
 networks:
   servicenet:
     name: servicenet
@@ -266,3 +299,4 @@ networks:
 volumes:
   dind-socket:
   sagittarius-socket:
+  sagittarius-buildkit:

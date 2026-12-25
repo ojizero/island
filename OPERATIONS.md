@@ -69,6 +69,7 @@ Be bold: take the upgrade, breaking or not, and make it safe to undo.
 
 - Atlas's kernel has no overlayfs and no iptables raw table, so dind needs `--storage-driver=btrfs` and `DOCKER_INSECURE_NO_IPTABLES_RAW=1`. Keep both on a dind upgrade.
 - Job containers resolve only dotted names through dind's DNS, so the runner address and `cache.host` use `<container>.<network>`.
+- `sagittarius-buildkit` builds images for release jobs on the `sagittarius-a` runner, at `tcp://10.250.0.20:1234`. Before the first start, run `buildkit-certs.sh` in the deployed folder. The files in `configs/buildkit/client/` go to a repo as the Actions secrets `BUILDKIT_CA`, `BUILDKIT_CERT` and `BUILDKIT_KEY`.
 - The stack runs on Atlas and on sagittarius-a: deploy a change to both. Atlas's Compose 2.20 recreates a service when its `profiles` change.
 
 ## gateway
